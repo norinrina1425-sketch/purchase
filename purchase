@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Online Menu & Order</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --primary: #d97706;
+      --primary-dark: #b45309;
+      --primary-light: #fef3c7;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --danger: #dc2626;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 130px;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      color: #fff;
+      padding: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header h1 {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .header p {
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .status-pill {
+      background: rgba(22, 163, 74, 0.2);
+      color: #4ade80;
+      border: 1px solid rgba(74, 222, 128, 0.4);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    /* Category Pills */
+    .cat-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 12px 14px 4px;
+      scrollbar-width: none;
+    }
+
+    .cat-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-pill {
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 7px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .cat-pill.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Container */
+    .container {
+      padding: 12px 14px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* Menu Cards */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .menu-card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    .menu-emoji {
+      width: 54px;
+      height: 54px;
+      background: var(--primary-light);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      flex-shrink: 0;
+    }
+
+    .menu-details {
+      flex: 1;
+    }
+
+    .menu-cat-tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--primary-dark);
+      letter-spacing: 0.4px;
+    }
+
+    .menu-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 2px 0;
+    }
+
+    .menu-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.3;
+    }
+
+    .menu-price {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text);
+      margin-top: 6px;
+    }
+
+    .qty-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-qty {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-add {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Floating Checkout Bar */
+    .floating-cart {
+      position: fixed;
+      bottom: 68px;
+      left: 14px;
+      right: 14px;
+      max-width: 572px;
+      margin: 0 auto;
+      background: var(--primary);
+      color: #fff;
+      padding: 13px 16px;
+      border-radius: 14px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 6px 18px rgba(217, 119, 6, 0.35);
+      cursor: pointer;
+      z-index: 45;
+    }
+
+    /* Cards & Forms */
+    .card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      font-size: 14px;
+      background: #fff;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-full {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn-dark {
+      background: #0f172a;
+      color: #fff;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 8px;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    /* Payment Options */
+    .pay-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .pay-card {
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pay-card.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary-dark);
+    }
+
+    /* Order History Item */
+    .order-row {
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .order-row:last-child {
+      border-bottom: none;
+    }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      padding: 6px 0 12px;
+      z-index: 50;
+    }
+
+    .nav-btn {
+      flex: 1;
+      background: none;
+      border: none;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+    }
+
+    .nav-icon {
+      display: block;
+      font-size: 18px;
+      margin-bottom: 2px;
+    }
+
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 100;
+      display: none;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <h1>Online Menu & Store</h1>
+        <p>Browse menu, customize & order instantly</p>
+      </div>
+      <span class="status-pill">● Open Now</span>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <!-- VIEW 1: ONLINE MENU -->
+  <div id="view-menu" class="view-section active">
+    <div class="cat-bar" id="categoryBar"></div>
+    <div class="container">
+      <div class="menu-grid" id="menuGrid"></div>
+    </div>
+  </div>
+
+  <!-- FLOATING CART BAR -->
+  <div id="floatingCart" class="floating-cart" onclick="openCheckout()">
+    <span>🛒 <span id="floatCount">0</span> Items in Order</span>
+    <span>Review & Purchase • $<span id="floatTotal">0.00</span> →</span>
+  </div>
+
+  <!-- VIEW 2: ORDER & PURCHASE CHECKOUT -->
+  <div id="view-checkout" class="view-section">
+    <div class="container">
+      <div class="card">
+        <div class="card-title">
+          <span>🧾 Your Order Summary</span>
+          <button class="btn-sm" style="background:#f1f5f9;" onclick="switchView('menu')">+ Add More</button>
+        </div>
+        <div id="checkoutItemsList"></div>
+        <div style="border-top:1px solid var(--border); margin-top:10px; padding-top:10px; display:flex; justify-content:space-between; font-weight:800; font-size:16px;">
+          <span>Total Purchase</span>
+          <span style="color:var(--primary-dark);">$<span id="checkoutTotal">0.00</span></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🚚 Delivery & Contact Details</div>
+        <div class="form-group">
+          <label>Customer Name</label>
+          <input type="text" id="custName" placeholder="Your full name" required />
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="tel" id="custPhone" placeholder="e.g. 012 345 678" required />
+        </div>
+        <div class="form-group">
+          <label>Order Type</label>
+          <select id="orderType" onchange="toggleAddressField()">
+            <option value="Delivery (GrabExpress)">Delivery (GrabExpress)</option>
+            <option value="Self Pick-Up">Self Pick-Up</option>
+          </select>
+        </div>
+        <div class="form-group" id="addressGroup">
+          <label>Delivery Address</label>
+          <input type="text" id="custAddress" placeholder="House/Street, Sangkat, Khan..." />
+        </div>
+        <div class="form-group">
+          <label>Special Note (Sugar / Ice / Instructions)</label>
+          <input type="text" id="custNote" placeholder="e.g. Less sweet, less ice, call on arrival" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">💳 Payment Method</div>
+        <div class="pay-options">
+          <div class="pay-card selected" onclick="selectPayment('ABA PAY / KHQR', this)">🏦 ABA PAY / KHQR</div>
+          <div class="pay-card" onclick="selectPayment('Cash on Delivery', this)">💵 Cash on Delivery</div>
+        </div>
+      </div>
+
+      <button class="btn-full" onclick="confirmPurchase()">✅ Confirm Purchase ($<span id="confirmBtnTotal">0.00</span>)</button>
+    </div>
+  </div>
+
+  <!-- VIEW 3: ORDERS & OWNER MENU MANAGER -->
+  <div id="view-manage" class="view-section">
+    <div class="container">
+      <!-- Recent Orders -->
+      <div class="card">
+        <div class="card-title">
+          <span>📦 Recent Purchase Orders</span>
+          <span style="font-size:12px; color:var(--success); font-weight:700;">Total Sales: $<span id="totalSalesStat">0.00</span></span>
+        </div>
+        <div id="orderHistoryList"></div>
+      </div>
+
+      <!-- Add New Menu Item -->
+      <div class="card">
+        <div class="card-title">➕ Add Item to Online Menu</div>
+        <form id="addMenuForm">
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Item Name</label>
+              <input type="text" id="newItemName" placeholder="e.g. Iced Coconut Latte" required />
+            </div>
+            <div class="form-group">
+              <label>Category</label>
+              <input type="text" id="newItemCat" placeholder="e.g. Coffee, Tea, Food" required />
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Price ($)</label>
+              <input type="number" id="newItemPrice" step="0.01" min="0" placeholder="2.50" required />
+            </div>
+            <div class="form-group">
+              <label>Emoji Icon</label>
+              <input type="text" id="newItemEmoji" value="🛍️" maxlength="4" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Short Description</label>
+            <input type="text" id="newItemDesc" placeholder="Freshly prepared daily" />
+          </div>
+          <button type="submit" class="btn-full btn-dark">Add to Menu</button>
+        </form>
+      </div>
+
+      <!-- Manage Existing Menu -->
+      <div class="card">
+        <div class="card-title">📋 Edit / Remove Menu Items</div>
+        <div id="manageMenuList"></div>
+      </div>
+
+      <!-- Telegram Notification Setup -->
+      <div class="card">
+        <div class="card-title">🔔 Telegram Order Alert Settings</div>
+        <div class="form-group">
+          <label>Bot Token (from @BotFather)</label>
+          <input type="text" id="botToken" placeholder="123456789:ABCdefGHIjklMNOpqrsTUVwxyz" />
+        </div>
+        <div class="form-group">
+          <label>Owner Chat ID (from @userinfobot)</label>
+          <input type="text" id="chatId" placeholder="e.g. 987654321" />
+        </div>
+        <button class="btn-sm btn-dark" onclick="saveBotSettings()">Save Telegram Alerts</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav">
+    <button class="nav-btn active" id="nav-menu" onclick="switchView('menu')">
+      <span class="nav-icon">📖</span>
+      Online Menu
+    </button>
+    <button class="nav-btn" id="nav-checkout" onclick="switchView('checkout')">
+      <span class="nav-icon">🛒</span>
+      Order Cart
+    </button>
+    <button class="nav-btn" id="nav-manage" onclick="switchView('manage')">
+      <span class="nav-icon">⚙️</span>
+      Orders & Menu
+    </button>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    const defaultMenu = [
+      { id: 1, category: "Drinks", emoji: "🥥", name: "Coconut Cream Latte", desc: "Rich espresso topped with smooth coconut cream", price: 2.50 },
+      { id: 2, category: "Drinks", emoji: "🍵", name: "Dark Lava Matcha Latte", desc: "Premium Uji matcha with fresh milk", price: 3.00 },
+      { id: 3, category: "Drinks", emoji: "🍹", name: "Passion Green Tea", desc: "Refreshing jasmine green tea with passion fruit", price: 2.25 },
+      { id: 4, category: "Food", emoji: "🥗", name: "Healthy Farmer Salad", desc: "Crisp greens, boiled egg, grilled chicken & dressing", price: 4.50 },
+      { id: 5, category: "Food", emoji: "🥖", name: "Classic Pate Bread", desc: "Crispy baguette with homemade pate & pickled veggies", price: 2.00 },
+      { id: 6, category: "Wellness", emoji: "🌿", name: "Herbal Nasal Inhaler", desc: "Soothing essential oil inhaler for quick relief", price: 2.00 }
+    ];
+
+    let menuItems = JSON.parse(localStorage.getItem("online_menu_items")) || defaultMenu;
+    let orders = JSON.parse(localStorage.getItem("online_menu_orders")) || [];
+    let cart = {};
+    let selectedCategory = "All";
+    let selectedPayment = "ABA PAY / KHQR";
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (tg?.initDataUnsafe?.user) {
+        const u = tg.initDataUnsafe.user;
+        document.getElementById("custName").value = [u.first_name, u.last_name].filter(Boolean).join(" ");
+      }
+      document.getElementById("botToken").value = localStorage.getItem("menu_bot_token") || "";
+      document.getElementById("chatId").value = localStorage.getItem("menu_chat_id") || "";
+      renderAll();
+    });
+
+    function showToast(text) {
+      const el = document.getElementById("toast");
+      el.textContent = text;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 2800);
+    }
+
+    function switchView(viewName) {
+      document.querySelectorAll(".view-section").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById("view-" + viewName).classList.add("active");
+      document.getElementById("nav-" + viewName).classList.add("active");
+      updateFloatingCart();
+      if (viewName === "checkout") renderCheckout();
+      if (viewName === "manage") renderManage();
+    }
+
+    function openCheckout() {
+      switchView("checkout");
+    }
+
+    function toggleAddressField() {
+      const type = document.getElementById("orderType").value;
+      document.getElementById("addressGroup").style.display = type.includes("Delivery") ? "block" : "none";
+    }
+
+    function selectPayment(method, el) {
+      selectedPayment = method;
+      document.querySelectorAll(".pay-card").forEach(c => c.classList.remove("selected"));
+      el.classList.add("selected");
+    }
+
+    function saveAll() {
+      localStorage.setItem("online_menu_items", JSON.stringify(menuItems));
+      localStorage.setItem("online_menu_orders", JSON.stringify(orders));
+    }
+
+    function saveBotSettings() {
+      localStorage.setItem("menu_bot_token", document.getElementById("botToken").value.trim());
+      localStorage.setItem("menu_chat_id", document.getElementById("chatId").value.trim());
+      showToast("✅ Telegram alert settings saved!");
+    }
+
+    // Category & Menu Rendering
+    function renderCategories() {
+      const cats = ["All", ...new Set(menuItems.map(i => i.category))];
+      const bar = document.getElementById("categoryBar");
+      bar.innerHTML = cats.map(c => `
+        <button class="cat-pill ${c === selectedCategory ? 'active' : ''}" onclick="filterCategory('${c}')">${c}</button>
+      `).join("");
+    }
+
+    function filterCategory(cat) {
+      selectedCategory = cat;
+      renderCategories();
+      renderMenu();
+    }
+
+    function updateCart(id, delta) {
+      const next = (cart[id] || 0) + delta;
+      if (next <= 0) delete cart[id];
+      else cart[id] = next;
+      renderMenu();
+      updateFloatingCart();
+    }
+
+    function renderMenu() {
+      const grid = document.getElementById("menuGrid");
+      const filtered = selectedCategory === "All"
+        ? menuItems
+        : menuItems.filter(i => i.category === selectedCategory);
+
+      grid.innerHTML = filtered.map(item => {
+        const qty = cart[item.id] || 0;
+        return `
+          <div class="menu-card">
+            <div class="menu-emoji">${item.emoji || "🍽️"}</div>
+            <div class="menu-details">
+              <div class="menu-cat-tag">${item.category}</div>
+              <div class="menu-title">${item.name}</div>
+              <div class="menu-desc">${item.desc || ""}</div>
+              <div class="menu-price">$${item.price.toFixed(2)}</div>
+            </div>
+            <div>
+              ${qty === 0
+                ? `<button class="btn-add" onclick="updateCart(${item.id}, 1)">+ Add</button>`
+                : `<div class="qty-box">
+                    <button class="btn-qty" onclick="updateCart(${item.id}, -1)">-</button>
+                    <strong>${qty}</strong>
+                    <button class="btn-qty" onclick="updateCart(${item.id}, 1)">+</button>
+                  </div>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function updateFloatingCart() {
+      let count = 0;
+      let total = 0;
+      for (const [id, qty] of Object.entries(cart)) {
+        const item = menuItems.find(i => i.id == id);
+        if (item) {
+          count += qty;
+          total += item.price * qty;
+        }
+      }
+      const bar = document.getElementById("floatingCart");
+      const onMenu = document.getElementById("view-menu").classList.contains("active");
+      if (count > 0 && onMenu) {
+        bar.style.display = "flex";
+        document.getElementById("floatCount").textContent = count;
+        document.getElementById("floatTotal").textContent = total.toFixed(2);
+      } else {
+        bar.style.display = "none";
+      }
+    }
+
+    // Checkout Rendering & Purchase
+    function renderCheckout() {
+      const list = document.getElementById("checkoutItemsList");
+      let total = 0;
+      let html = "";
+
+      for (const [id, qty] of Object.entries(cart)) {
+        const item = menuItems.find(i => i.id == id);
+        if (item && qty > 0) {
+          const lineTotal = item.price * qty;
+          total += lineTotal;
+          html += `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border);">
+              <div>
+                <strong>${item.name}</strong>
+                <div style="font-size:12px; color:var(--muted);">$${item.price.toFixed(2)} × ${qty}</div>
+              </div>
+              <div class="qty-box">
+                <button class="btn-qty" onclick="updateCart(${item.id}, -1); renderCheckout();">-</button>
+                <span>${qty}</span>
+                <button class="btn-qty" onclick="updateCart(${item.id}, 1); renderCheckout();">+</button>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      list.innerHTML = html || "<p style='color:var(--muted); font-size:13px;'>Your cart is empty. Select items from the Online Menu.</p>";
+      document.getElementById("checkoutTotal").textContent = total.toFixed(2);
+      document.getElementById("confirmBtnTotal").textContent = total.toFixed(2);
+    }
+
+    async function confirmPurchase() {
+      const itemsArr = [];
+      let total = 0;
+      let summaryLines = "";
+
+      for (const [id, qty] of Object.entries(cart)) {
+        const item = menuItems.find(i => i.id == id);
+        if (item && qty > 0) {
+          const sub = item.price * qty;
+          total += sub;
+          itemsArr.push(`${item.name} x${qty}`);
+          summaryLines += `• ${item.name} x${qty} ($${sub.toFixed(2)})\n`;
+        }
+      }
+
+      if (itemsArr.length === 0) {
+        showToast("⚠️ Please add items from the menu first.");
+        return;
+      }
+
+      const name = document.getElementById("custName").value.trim();
+      const phone = document.getElementById("custPhone").value.trim();
+      const orderType = document.getElementById("orderType").value;
+      const address = document.getElementById("custAddress").value.trim() || "Self Pick-Up";
+      const note = document.getElementById("custNote").value.trim() || "None";
+
+      if (!name || !phone) {
+        showToast("⚠️ Please enter your name and phone number.");
+        return;
+      }
+
+      const newOrder = {
+        id: Date.now(),
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+        date: new Date().toLocaleDateString(),
+        customer: name,
+        phone,
+        orderType,
+        address,
+        payment: selectedPayment,
+        items: itemsArr.join(", "),
+        total
+      };
+
+      orders.unshift(newOrder);
+      cart = {};
+      saveAll();
+
+      // Send Telegram Bot Notification
+      const token = localStorage.getItem("menu_bot_token");
+      const chatId = localStorage.getItem("menu_chat_id");
+      if (token && chatId) {
+        const msg =
+          `🛍️ <b>NEW ONLINE ORDER</b>\n` +
+          `━━━━━━━━━━━━━━━━━━\n` +
+          `${summaryLines}` +
+          `━━━━━━━━━━━━━━━━━━\n` +
+          `<b>Total:</b> $${total.toFixed(2)}\n` +
+          `<b>Payment:</b> ${selectedPayment}\n` +
+          `<b>Type:</b> ${orderType}\n` +
+          `<b>Customer:</b> ${name} (${phone})\n` +
+          `<b>Address:</b> ${address}\n` +
+          `<b>Note:</b> ${note}`;
+
+        try {
+          await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ chat_id: chatId, text: msg, parse_mode: "HTML" })
+          });
+        } catch (e) {}
+      }
+
+      showToast("✅ Purchase confirmed! Order sent.");
+      renderAll();
+      switchView("menu");
+    }
+
+    // Owner Menu & Order Manager
+    document.getElementById("addMenuForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      menuItems.push({
+        id: Date.now(),
+        name: document.getElementById("newItemName").value.trim(),
+        category: document.getElementById("newItemCat").value.trim(),
+        price: parseFloat(document.getElementById("newItemPrice").value),
+        emoji: document.getElementById("newItemEmoji").value.trim() || "🍽️",
+        desc: document.getElementById("newItemDesc").value.trim()
+      });
+      saveAll();
+      e.target.reset();
+      document.getElementById("newItemEmoji").value = "🛍️";
+      renderAll();
+      showToast("✅ Added to Online Menu!");
+    });
+
+    function deleteMenuItem(id) {
+      menuItems = menuItems.filter(i => i.id !== id);
+      delete cart[id];
+      saveAll();
+      renderAll();
+      showToast("🗑️ Item removed");
+    }
+
+    function renderManage() {
+      const salesSum = orders.reduce((acc, o) => acc + o.total, 0);
+      document.getElementById("totalSalesStat").textContent = salesSum.toFixed(2);
+
+      const orderEl = document.getElementById("orderHistoryList");
+      orderEl.innerHTML = orders.length
+        ? orders.map(o => `
+            <div class="order-row">
+              <div style="display:flex; justify-content:space-between;">
+                <strong>${o.customer} (${o.phone})</strong>
+                <strong style="color:var(--success);">$${o.total.toFixed(2)}</strong>
+              </div>
+              <div style="color:var(--text); margin:2px 0;">${o.items}</div>
+              <div style="font-size:11px; color:var(--muted);">${o.date} ${o.time} • ${o.orderType} • ${o.payment}</div>
+            </div>
+          `).join("")
+        : "<p style='color:var(--muted); font-size:13px;'>No orders placed yet.</p>";
+
+      const manageList = document.getElementById("manageMenuList");
+      manageList.innerHTML = menuItems.map(i => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); font-size:13px;">
+          <span>${i.emoji} <strong>${i.name}</strong> (${i.category}) — $${i.price.toFixed(2)}</span>
+          <button class="btn-sm" style="background:#fee2e2; color:#dc2626;" onclick="deleteMenuItem(${i.id})">Delete</button>
+        </div>
+      `).join("");
+    }
+
+    function renderAll() {
+      renderCategories();
+      renderMenu();
+      updateFloatingCart();
+      renderManage();
+    }
+  </script>
+</body>
+</html>
